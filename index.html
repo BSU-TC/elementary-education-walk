@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Elementary Education Walk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, welcoming campus tour for future and current teachers
+   IDEA: a walk across campus, where every course is a wayfinding sign on the path
+   PICTURE: full-screen 3D campus with a student walking through the brick gateway
+   COLOUR and TYPE: Ball State cardinal and white, brick, limestone; Barlow Condensed signage + Source Sans 3
+   LAYOUT: the scene fills the screen; small panels float at the bottom, details open in a card */
+:root{color-scheme:light dark;--card:light-dark(#ffffff,#1e1a1b);--ink:light-dark(#1f1b1c,#f4eeee);--muted:light-dark(#5e5657,#bdb3b4);--line:light-dark(#ebe3e3,#3a3233);--soft:light-dark(#f5eeee,#2b2425);--red:#BA0C2F;--red2:light-dark(#BA0C2F,#ff6b80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#a9d8f2}
+body{color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif}
+#stage{position:fixed;inset:0}#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.panel{background:var(--card);color:var(--ink);border-radius:18px;box-shadow:0 18px 50px rgba(50,10,18,.28)}
+h1,h2,.disp{font-family:"Barlow Condensed",sans-serif;font-weight:700;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:46px;color:var(--red2)}h2{font-size:32px}
+p{margin:.5em 0}
+a{color:var(--red2)}
+.btn{text-decoration:none;min-height:44px;padding:0 18px;border-radius:999px;border:0;font:600 16px "Source Sans 3",sans-serif;cursor:pointer;color:var(--ink);background:var(--soft);display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.btn:hover{filter:brightness(.96)}.btn:focus-visible,.tile:focus-visible,.li:focus-visible{outline:3px solid #f5b400;outline-offset:2px}
+.btn.primary{background:var(--red);color:#fff}
+.hide{display:none!important}
+#loading{position:fixed;inset:0;display:grid;place-items:center;font:700 28px "Barlow Condensed",sans-serif;color:#7d0a22}
+#top{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+#top>*{pointer-events:auto}
+.brand{background:var(--red);color:#fff;border-radius:999px;padding:8px 16px;font:700 18px "Barlow Condensed",sans-serif;box-shadow:0 6px 18px rgba(80,0,20,.25)}
+#intro{position:fixed;left:max(4vw,14px);bottom:max(5vh,14px);width:min(470px,calc(100% - 28px));padding:26px 26px 20px}
+#intro .row{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 10px}
+.small{font-size:13.5px;color:var(--muted)}
+#choice{position:fixed;left:50%;bottom:max(4vh,12px);transform:translateX(-50%);width:min(720px,calc(100% - 24px));padding:20px}
+#choice .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.tile{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:14px 16px;text-align:left;cursor:pointer;font:inherit;min-height:44px}
+.tile:hover{border-color:var(--red)}.tile b{display:block;font:700 26px "Barlow Condensed",sans-serif;color:var(--red2)}
+.tile span{color:var(--muted);font-size:14.5px}
+#hud{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(1000px,calc(100% - 24px));padding:12px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+#hud .info{flex:1 1 240px}
+#zone{font:700 24px "Barlow Condensed",sans-serif;line-height:1.1}
+#znote{font-size:14px;color:var(--muted);margin-top:2px}
+.meter{height:6px;background:var(--soft);border-radius:9px;margin-top:8px;overflow:hidden}.meter i{display:block;height:100%;width:0;background:var(--red);transition:width .4s}
+#hud .ctrls{display:flex;flex-wrap:wrap;gap:8px}
+#toast{position:fixed;top:66px;left:50%;transform:translate(-50%,-8px);background:rgba(30,20,22,.88);color:#fff;padding:10px 20px;border-radius:999px;font:700 20px "Barlow Condensed",sans-serif;opacity:0;transition:.35s;pointer-events:none;max-width:calc(100% - 24px);text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(390px,100%);transform:translateX(105%);transition:transform .3s;border-radius:18px 0 0 18px;display:flex;flex-direction:column;z-index:5}
+#drawer.open{transform:none}
+.dh{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 8px}
+.tabs{display:flex;gap:6px;padding:0 16px 10px}.tabs .btn[aria-pressed=true]{background:var(--red);color:#fff}
+#list{overflow:auto;padding:0 16px 24px;flex:1}
+.zh{font:700 18px "Barlow Condensed",sans-serif;margin:16px 0 6px;color:var(--red2)}
+.li{display:flex;gap:10px;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:9px 8px;border-radius:10px;cursor:pointer;min-height:44px;align-items:center}
+.li:hover{background:var(--soft)}.li b{flex:none;width:6.6em;font-weight:700}.li .dot{flex:none;width:9px;height:9px;border-radius:50%;border:2px solid var(--line);margin-left:auto}.li.seen .dot{background:var(--red);border-color:var(--red)}
+#modal{position:fixed;inset:0;background:rgba(25,10,14,.45);display:grid;place-items:center;padding:14px;z-index:9}
+#modal .box{width:min(560px,100%);max-height:calc(100% - 28px);overflow:auto;padding:0}
+.mh{padding:20px 22px 16px;color:#fff;border-radius:18px 18px 0 0}
+.mh .code{font:700 40px "Barlow Condensed",sans-serif;line-height:1}
+.mh .meta{opacity:.9;font-size:14.5px;margin-top:4px}
+.mb{padding:18px 22px 20px}
+.mb h2{font-size:30px;margin-bottom:8px}
+.mb ul{margin:8px 0;padding-left:20px;columns:2;column-gap:20px}.mb li{break-inside:avoid;font-size:15px}
+.note{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14.5px;color:var(--muted);margin-top:12px}
+.mf{display:flex;justify-content:space-between;gap:8px;padding:0 22px 20px;flex-wrap:wrap}
+#finish{position:fixed;left:50%;bottom:max(4vh,12px);transform:translateX(-50%);width:min(600px,calc(100% - 24px));padding:22px}
+#finish .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+#pad{position:fixed;right:14px;bottom:16px;display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:52px 52px auto auto;gap:6px;z-index:3;user-select:none;-webkit-user-select:none;touch-action:none}
+.pk{opacity:.92;width:52px;height:52px;border-radius:14px;border:0;background:var(--card);color:var(--red2);box-shadow:0 6px 16px rgba(50,10,18,.24);display:grid;place-items:center;cursor:pointer;touch-action:none;padding:0}
+.pk.on{background:var(--red);color:#fff}.pk:focus-visible,#runBtn:focus-visible{outline:3px solid #f5b400;outline-offset:2px}
+.pk[data-k=f]{grid-column:2;grid-row:1}.pk[data-k=l]{grid-column:1;grid-row:2}.pk[data-k=l] svg{transform:rotate(-90deg)}.pk[data-k=b]{grid-column:2;grid-row:2}.pk[data-k=b] svg{transform:rotate(180deg)}.pk[data-k=r]{grid-column:3;grid-row:2}.pk[data-k=r] svg{transform:rotate(90deg)}
+#runBtn{grid-column:1/4;grid-row:3;box-shadow:0 6px 16px rgba(50,10,18,.2);background:var(--card)}#runBtn[aria-pressed=true]{background:var(--red);color:#fff}
+.phint{grid-column:1/4;grid-row:4;font-size:13px;line-height:1.35;background:var(--card);color:var(--muted);border-radius:10px;padding:6px 9px;display:none}
+@media(pointer:fine){.phint{display:block}}
+#fade{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
+@media(max-width:600px){h1{font-size:36px}#intro{padding:20px}#choice .tiles{grid-template-columns:minmax(0,1fr)}.brand{font-size:16px}#zone{font-size:20px}#znote{display:none}#hud .ctrls .btn{padding:0 13px}.mb ul{columns:1}}
+@media(prefers-reduced-motion:reduce){#drawer,#toast,.meter i{transition:none}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="loading">Opening the campus gates...</div>
+
+<div id="top">
+  <div class="brand">Elementary Education at Ball State</div>
+  <button class="btn hide" id="openList" aria-controls="drawer">Course list</button>
+</div>
+
+<section id="intro" class="panel" aria-label="Welcome">
+  <h1>Walk into Elementary Education</h1>
+  <p>Join Frog Baby and a little frog friend as they step through the Ball State gateway, find the Department of Elementary Education, then pick the undergraduate or graduate path. Walk with the arrow keys (or W A S D, or the on-screen buttons): hold to speed up, hold Shift to run, and step back any time. Each course appears as a sign along the walk. Tap a sign to read what the course is about.</p>
+  <div class="row"><button class="btn primary" id="startBtn">Start the walk</button><button class="btn" id="skipBtn">Skip to the courses</button></div>
+  <p class="small">Course lists follow the Ball State <a href="https://bsu.smartcatalogiq.com/en/2026-2027/undergraduate-catalog/teachers-college/elementary-education/teaching-major-in-elementary-education-grades-k6-babs">2026-2027 Undergraduate Catalog</a> and the <a href="https://bsu.smartcatalogiq.com/en/2025-2026/graduate-catalog/teachers-college/elementary-education/master-of-arts-in-education-elementary-education">2025-2026 Graduate Catalog</a> (MAE, Elementary Education concentration). Descriptions are short overviews; the catalog and your advisor have the official requirements.</p>
+</section>
+
+<section id="choice" class="panel hide" aria-label="Choose a path">
+  <h2>Which path would you like to explore?</h2>
+  <div class="tiles">
+    <button class="tile" data-k="ug"><b>Undergraduate</b><span>Teaching Major in Elementary Education, Grades K-6 (BA/BS)</span></button>
+    <button class="tile" data-k="gr"><b>Graduate</b><span>Master of Arts in Education, Elementary Education concentration (30 credits)</span></button>
+  </div>
+</section>
+
+<section id="hud" class="panel hide" aria-label="Walk controls">
+  <div class="info"><div id="zone">On the path</div><div id="znote"></div><div class="meter"><i id="meter"></i></div></div>
+  <div class="ctrls">
+    <button class="btn" id="speedBtn">Speed 1x</button>
+    <button class="btn" id="allBtn" aria-pressed="false">Show all</button>
+    <button class="btn" id="forkBtn">Back to the fork</button>
+  </div>
+</section>
+
+<div id="pad" class="hide" aria-label="Movement buttons">
+  <button class="pk" data-k="f" aria-label="Walk forward"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5l-7.5 9h15z" fill="currentColor"/></svg></button>
+  <button class="pk" data-k="l" aria-label="Step left"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5l-7.5 9h15z" fill="currentColor"/></svg></button>
+  <button class="pk" data-k="b" aria-label="Walk backward"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5l-7.5 9h15z" fill="currentColor"/></svg></button>
+  <button class="pk" data-k="r" aria-label="Step right"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5l-7.5 9h15z" fill="currentColor"/></svg></button>
+  <button class="btn" id="runBtn" aria-pressed="false">Run: off</button>
+  <div class="phint">Arrow keys or W A S D to walk. Hold Shift to run.</div>
+</div>
+
+<section id="finish" class="panel hide" aria-label="End of the path">
+  <h2 id="finT"></h2>
+  <p id="finP"></p>
+  <div class="row"><button class="btn primary" id="otherBtn"></button><button class="btn" id="finList">See every course</button><button class="btn" id="restartBtn">Start over</button></div>
+</section>
+
+<aside id="drawer" class="panel" aria-label="Course list">
+  <div class="dh"><h2>Courses</h2><button class="btn" id="closeList">Close</button></div>
+  <div class="tabs"><button class="btn" data-t="ug" aria-pressed="true">Undergraduate</button><button class="btn" data-t="gr" aria-pressed="false">Graduate</button></div>
+  <div id="list"></div>
+</aside>
+
+<div id="modal" class="hide" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="box panel">
+    <div class="mh" id="mHead"><div class="code" id="mCode"></div><div class="meta" id="mMeta"></div></div>
+    <div class="mb"><h2 id="mTitle"></h2><p id="mDesc"></p><ul id="mList"></ul><p id="mLinkWrap" class="hide"><a class="btn primary" id="mLink" target="_blank" rel="noopener">Open the Student Teaching Lab</a></p><div class="note" id="mNote"></div></div>
+    <div class="mf"><div style="display:flex;gap:8px"><button class="btn" id="mPrev">Previous</button><button class="btn" id="mNext">Next</button></div><button class="btn primary" id="mClose">Back to the walk</button></div>
+  </div>
+</div>
+<div id="toast" aria-live="polite"></div>
+<div id="fade"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+/* ---------- Course data (edit here) ---------- */
+const UG = [
+ {zone:'Decision Point 1', color:'#BA0C2F', note:'Complete these four courses before Decision Point 2.', courses:[
+  {c:'EDEL 100', t:'Education in a Democratic Society', cr:3, d:'Looks at why public schools exist in a democracy and what it means to become a teacher, so you can start shaping your own reasons for teaching.'},
+  {c:'EDEL 200', t:'Planning for the Elementary and Early Childhood Classroom', cr:3, d:'Introduces how teachers plan for young learners: writing learning goals, designing activities, and connecting both to assessment.'},
+  {c:'EDPS 260', t:'Human Growth and Development for Elementary Education', cr:3, d:'Follows how children grow physically, cognitively, socially, and emotionally, and what that development means for teaching decisions.'},
+  {c:'COMM 210', t:'Public Speaking', cr:3, d:'Builds confidence in planning and delivering clear spoken presentations, a skill teachers use every day in front of a class.'}]},
+ {zone:'Content Courses for Teachers', color:'#3d3739', note:'Required courses that build the subject knowledge you will teach. Several also count toward the University Core Curriculum.', courses:[
+  {c:'MATH 100', t:'Mathematics for Elementary Teachers 1', cr:3, d:'First course in a three-part sequence that builds a deep understanding of the mathematics children learn, beginning with number sense and operations.'},
+  {c:'MATH 201', t:'Mathematics for Elementary Teachers 2', cr:3, d:'Continues the sequence, extending your understanding of the key ideas behind elementary mathematics and how children reason about them.'},
+  {c:'MATH 202', t:'Mathematics for Elementary Teachers 3', cr:3, d:'Completes the sequence with further topics from the elementary curriculum, preparing you for the mathematics methods course.'},
+  {c:'BIO 102', t:'Biological Concepts for Teachers', cr:3, d:'Life science ideas such as living systems and ecosystems, taught through hands-on investigation you can adapt for children.'},
+  {c:'PHYC 101', t:'Physical Science Concepts for Teachers', cr:3, d:'Core ideas about matter, energy, and motion, explored through inquiry so you understand the science behind elementary lessons.'},
+  {c:'HIST 150', t:'The West in the World', cr:3, d:'A survey of Western history in a global context, giving you broad background for teaching history and culture.'},
+  {c:'HIST 201', t:'American History, 1492-1876', cr:3, d:'United States history from early contact through Reconstruction, the period at the heart of much elementary social studies.'},
+  {c:'MUSE 265', t:'Foundational Teaching and Learning in Music', cr:3, d:'Prepares classroom teachers to bring music into their teaching through singing, rhythm, listening, and connections to other subjects.'},
+  {c:'ENG 103', t:'Rhetoric and Writing', cr:3, d:'College writing focused on audience, purpose, and argument, with plenty of drafting and revision.'},
+  {c:'ENG 208', t:'Composing Research', cr:3, d:'Research-based writing: finding and evaluating sources and building an argument from evidence.'}]},
+ {zone:'Decision Point 2', color:'#BA0C2F', note:'Complete these methods courses before Decision Point 3 (student teaching).', courses:[
+  {c:'EDEL 300', t:'Management, Organization, and Instruction in the Elementary Education Classroom', cr:3, d:'How to set up routines, build classroom community, and organize instruction so that every learner stays engaged.'},
+  {c:'EDEL 350', t:'Teaching in the Elementary Education Classroom', cr:3, d:'A field-based course where you plan and teach lessons in a real elementary classroom with feedback from mentors.'},
+  {c:'MATH 391', t:'Teaching and Learning Mathematics in the Elementary School', cr:3, d:'Methods for teaching mathematics, with attention to how children develop mathematical ideas and how to build lessons around them.'},
+  {c:'EDPS 393', t:'Learning & Assessment in Elementary Education', cr:3, d:'Theories of how children learn and how to design and use assessments that guide your next teaching steps.'},
+  {c:'SCI 397', t:'Teaching Science in the Elementary School', cr:3, d:'Methods for inquiry-based science teaching: asking questions, investigating, and making sense of evidence with children.'},
+  {c:'SS 397', t:'Teaching Social Studies in the Elementary School', cr:3, d:'Methods for teaching history, geography, civics, and economics, and for helping children practice citizenship.'},
+  {c:'EDFO 350', t:'Social, Historical, and Philosophical Foundations of Education', cr:3, d:'Examines the social forces, history, and big ideas that have shaped American schools and the role of the teacher.'}]},
+ {zone:'Literacy and Professional Education', color:'#8a0b26', note:'These courses can be taken outside the Decision Point sequence.', courses:[
+  {c:'EDRD 204', t:'Literature for Children', cr:3, d:'Read and evaluate a wide range of children\'s books and learn to use quality literature across the curriculum.'},
+  {c:'EDRD 300', t:'Reading and Language Arts Instruction in the Elementary Classroom', cr:3, d:'Foundations of teaching reading, writing, speaking, and listening to elementary students.'},
+  {c:'EDRD 301', t:'Initial Literacy Practicum in Elementary Classrooms', cr:3, d:'A practicum where you try out literacy teaching strategies with children in elementary classrooms.'},
+  {c:'EDRD 350', t:'Advanced Reading and Language Arts Instruction in the Elementary Classroom', cr:3, d:'Builds on EDRD 300 with deeper strategies for comprehension, writing instruction, and meeting the needs of diverse readers.'},
+  {c:'EDRD 390', t:'Early Emergent Literacy', cr:3, d:'How young children first learn to read and write, including phonological awareness, phonics, and concepts about print.'},
+  {c:'EDRD 430', t:'Literacy Assessment and Intervention in Elementary Schools', cr:3, d:'Use literacy assessments to identify what readers need, then plan targeted intervention.'},
+  {c:'EDRD 431', t:'Advanced Literacy Practicum in Elementary Schools', cr:3, d:'A field experience applying literacy assessment and intervention with elementary students.'},
+  {c:'SPCE 302', t:'Teaching Students with Disabilities in the General Education Classroom', cr:3, d:'Strategies for including and supporting students with disabilities so they can learn alongside their peers.'},
+  {c:'EDEL 244', t:'Early and Elementary Education for Social Justice', cr:3, d:'Explores equity, diversity, and justice in schools and how teachers can create fair and welcoming classrooms.'},
+  {c:'HSC 350', t:'Elementary School Health Program', cr:3, d:'Teaching health and wellness to children and supporting a healthy school environment.'}]},
+ {zone:'Concentration Area', color:'#3d3739', note:'Every major chooses one 12-credit concentration.', courses:[
+  {c:'Concentration', t:'Choose a Concentration Area', cr:12, d:'Add depth in an area you care about. You choose one of 15 concentrations, each made up of 12 credits:', list:['American Sign Language','Applied Behavior Analysis','Classical Languages','Differentiation','Teaching English to Speakers of Other Languages','Kindergarten/Primary Education','Language Arts','Mathematics','Modern Languages','Psychology and Counseling','Science','Special Education','Teacher of Reading for Elementary','Technology','Wellness']}]},
+ {zone:'Decision Point 3', color:'#BA0C2F', note:'Student teaching fills your final semester.', courses:[
+  {c:'EDEL 463', t:'Student Teaching: Elementary', cr:6, d:'Student teaching in an elementary classroom during your final semester, gradually taking on the full responsibilities of the teacher.'},
+  {c:'EDEL 465', t:'Student Teaching: Elementary', cr:6, d:'Taken with EDEL 463 to complete the 12-credit student teaching semester, the capstone of the program.'},
+  {c:'Virtual Lab', t:'Student Teaching Journey', cr:null, lab:true, color:'#3f8a3a', link:'https://hyeonhoyu.github.io/student-teaching-lab/', d:'Practice before you student teach. In this virtual practicum you walk through a fictional elementary school as Frog Baby, meet staff, mentors, students, and families, and make choices that fill your Teacher Gauge. Finish the journey to earn a printable Ready for the Classroom certificate.'}]}
+];
+const GR = [
+ {zone:'Foundations', color:'#8a0b26', note:'MAE in Elementary Education, Elementary Education concentration (30 credits). The grouping of stops on this path is for the walk only.', courses:[
+  {c:'EDEL 600', t:'Basic Concepts in Elementary Education', cr:3, d:'Revisits core ideas of elementary curriculum, instruction, and the teacher\'s role as a base for graduate study.'},
+  {c:'EDEL 644', t:'Education in a Diverse Society', cr:3, d:'Examines the diversity of learners, families, and communities and what culturally responsive teaching looks like.'},
+  {c:'EDPS 603 or 627', t:'Psychology of Human Development or Child Development', cr:3, d:'Choose one: EDPS 603 looks at human development broadly, and EDPS 627 focuses on development in childhood.'},
+  {c:'ECYF 630', t:'School, Family, and Community Partnerships', cr:3, d:'Ways to build strong partnerships with families and communities that support children\'s learning.'}]},
+ {zone:'Teaching and Learning', color:'#BA0C2F', note:'Courses that sharpen classroom practice.', courses:[
+  {c:'EDEL 626', t:'Building Classroom Community & Restorative Justice', cr:3, d:'Community-building and restorative practices that help classrooms handle conflict and keep relationships strong.'},
+  {c:'EDEL 655 or 657', t:'Differentiation, or Developing and Evaluating Classroom Programs', cr:3, d:'Choose one: EDEL 655, Principles of Differentiation in a Responsive Elementary Classroom, or EDEL 657, Development, Implementation, and Evaluation of Elementary Classroom Programs.'},
+  {c:'EDRD 610', t:'The Teaching of Reading in the Elementary School', cr:3, d:'An advanced look at reading instruction, from research on how children learn to read to classroom practice.'},
+  {c:'EDEL 660', t:'The Effective Use of Technology in the Elementary School', cr:3, d:'How to choose and use digital tools purposefully to support teaching and learning in elementary classrooms.'}]},
+ {zone:'Data and Research', color:'#3d3739', note:'Using evidence to improve teaching.', courses:[
+  {c:'EDEL 663', t:'Understanding Data to Inform Teaching and Learning in Elementary Schools', cr:3, d:'Collect, read, and act on classroom and school data to make better instructional decisions.'},
+  {c:'EDEL 676', t:'Research in Elementary Education', cr:3, d:'Read, evaluate, and design educational research. This course is part of every MAE concentration.'},
+  {c:'More Options', t:'Other MAE Paths', cr:null, d:'The MAE in Elementary Education can also be completed through other routes:', list:['Reading/Literacy concentration','Early Childhood Education concentration','Focus area with a graduate certificate (Autism, Emotional and Behavioral Disorders, Human Development and Learning, Computer Education, TESOL, Gifted and Talented)','Transition to Teaching focus','Early Childhood focus area with the Autism certificate']}]}
+];
+const DATA = {ug:UG, gr:GR};
+const INFO = {
+ ug:{name:'Undergraduate', dirX:-1, finT:'Ready to teach!', finP:'That is the undergraduate journey: Decision Points 1 to 3, content and literacy courses, a 12-credit concentration, and a final semester of student teaching. The 2026-2027 catalog lists the major at 117 credits within a 120-credit degree.', banner:'FUTURE TEACHER'},
+ gr:{name:'Graduate', dirX:1, finT:'Master of Arts in Education', finP:'That is the Elementary Education concentration of the MAE: ten 3-credit courses for 30 credits, with EDEL 676 as the shared research course. Other concentrations and certificate routes are also available.', banner:'MAE COMPLETE'}
+};
+
+const $ = id => document.getElementById(id);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- Renderer & scene ---------- */
+if (!window.THREE) { $('loading').textContent = 'The 3D library could not load. Please refresh the page.'; throw new Error('no three'); }
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+$('stage').appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const SKY = 0xa9d8f2;
+scene.background = new THREE.Color(SKY); scene.fog = new THREE.Fog(SKY, 70, 175);
+const camera = new THREE.PerspectiveCamera(55, 1, .1, 400);
+scene.add(new THREE.HemisphereLight(0xeaf6ff, 0x5d7a3a, .75));
+const sun = new THREE.DirectionalLight(0xfff3dd, 1.0);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, {left:-34, right:34, top:34, bottom:-34, near:1, far:90});
+scene.add(sun, sun.target);
+
+const lin = c => new THREE.Color(c).convertSRGBToLinear();
+const M = (c, o={}) => { if (o.emissive !== undefined) o.emissive = lin(o.emissive); return new THREE.MeshStandardMaterial(Object.assign({roughness:.8}, o, {color:lin(c)})); };
+const mat = {grass:M(0x74ad4f,{roughness:1}), walk:M(0xe3d6bb), brick:M(0x9a4532), stone:M(0xebe3d3), red:M(0xBA0C2F), white:M(0xffffff), dark:M(0x2c2a2b), trunk:M(0x7a5233), leaf:M(0x4f8f3a,{flatShading:true}), leaf2:M(0x65a346,{flatShading:true}), glass:M(0x9fc3d6,{roughness:.3,metalness:.2}), cloud:M(0xffffff,{roughness:1})};
+function mesh(geo, m, x=0, y=0, z=0, parent=scene, shadow=true){ const o = new THREE.Mesh(geo, m); o.position.set(x,y,z); o.castShadow = shadow; o.receiveShadow = true; parent.add(o); return o; }
+
+function tex(w, h, draw){ const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; }
+function wrap(x, text, maxW){ const out = []; let line = ''; for (const w of text.split(' ')) { const test = line ? line + ' ' + w : w; if (x.measureText(test).width > maxW && line) { out.push(line); line = w; } else line = test; } if (line) out.push(line); return out; }
+function rr(x, X, Y, W, H, r){ x.beginPath(); x.moveTo(X+r,Y); x.arcTo(X+W,Y,X+W,Y+H,r); x.arcTo(X+W,Y+H,X,Y+H,r); x.arcTo(X,Y+H,X,Y,r); x.arcTo(X,Y,X+W,Y,r); x.closePath(); }
+function plateTex(text, bg, fg, w=1024, h=150, size=86){ return tex(w, h, (x,W,H) => { x.fillStyle = bg; x.fillRect(0,0,W,H); x.fillStyle = fg; let fs = size; do { x.font = `700 ${fs}px "Barlow Condensed"`; fs -= 2; } while (x.measureText(text).width > W - 60 && fs > 30); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, W/2, H/2+4); }); }
+
+/* ---------- Static campus ---------- */
+function buildCampus(){
+  mesh(new THREE.PlaneGeometry(700, 700), mat.grass, 0, 0, 0, scene, false).rotation.x = -Math.PI/2;
+  const walk = mesh(new THREE.PlaneGeometry(6, 92), mat.walk, 0, .02, -16, scene, false); walk.rotation.x = -Math.PI/2;
+  const plaza = mesh(new THREE.CircleGeometry(9, 48), mat.walk, 0, .03, -58, scene, false); plaza.rotation.x = -Math.PI/2;
+  // gateway arch
+  const A = new THREE.Group(); scene.add(A);
+  for (const s of [-1, 1]) {
+    mesh(new THREE.BoxGeometry(2.2, 9, 2.2), mat.brick, s*5.2, 4.5, 0, A);
+    mesh(new THREE.BoxGeometry(2.6, .4, 2.6), mat.stone, s*5.2, 9.2, 0, A);
+    mesh(new THREE.SphereGeometry(.45, 16, 12), M(0xfff6e0,{emissive:0x8a7a50}), s*5.2, 9.8, 0, A);
+    mesh(new THREE.BoxGeometry(2.4, .3, 2.4), mat.stone, s*5.2, 1.2, 0, A);
+    mesh(new THREE.BoxGeometry(8, 1.4, 1), mat.brick, s*10.2, .7, 0, A);
+    mesh(new THREE.BoxGeometry(8.2, .25, 1.2), mat.stone, s*10.2, 1.5, 0, A);
+  }
+  mesh(new THREE.BoxGeometry(8.2, 1.3, 1.6), mat.brick, 0, 7.65, 0, A);
+  const arc = mesh(new THREE.TorusGeometry(3.8, .3, 10, 40, Math.PI), mat.stone, 0, 3.4, 0, A);
+  const plate = mesh(new THREE.PlaneGeometry(7.4, 1.08), new THREE.MeshStandardMaterial({map:plateTex('BALL STATE UNIVERSITY', '#BA0C2F', '#ffffff')}), 0, 7.65, .81, A, false);
+  const plateB = plate.clone(); plateB.rotation.y = Math.PI; plateB.position.z = -.81; A.add(plateB);
+  // flowers near the gate
+  const fl = [M(0xBA0C2F), M(0xffffff), M(0xf4c430)];
+  for (let i = 0; i < 60; i++) { const s = i%2 ? 1 : -1; mesh(new THREE.SphereGeometry(.16, 6, 5), fl[i%3], s*(7 + rand()*6), .2, 1.4 + rand()*1.4, scene, false); }
+  // lamps
+  for (let z = 22; z > -50; z -= 12) for (const s of [-1, 1]) lamp(s*4, z);
+  // Teachers College
+  const B = new THREE.Group(); B.position.set(-21, 0, -38); scene.add(B);
+  mesh(new THREE.BoxGeometry(16, 10, 12), mat.brick, 0, 5, 0, B);
+  mesh(new THREE.BoxGeometry(16.6, .5, 12.6), mat.stone, 0, 10.2, 0, B);
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) { const w = mesh(new THREE.PlaneGeometry(1.5, 1.8), mat.glass, 8.02, 2.3 + r*2.9, -4.8 + c*2.4, B, false); w.rotation.y = Math.PI/2; }
+  mesh(new THREE.BoxGeometry(1.4, 4, 4.2), mat.stone, 8.6, 2, 0, B);
+  const tc = mesh(new THREE.PlaneGeometry(9, 1.2), new THREE.MeshStandardMaterial({map:plateTex('TEACHERS COLLEGE', '#ebe3d3', '#7d0a22')}), 8.03, 8.9, 0, B, false); tc.rotation.y = Math.PI/2;
+  const walkB = mesh(new THREE.PlaneGeometry(10, 3), mat.walk, -8, .025, -38, scene, false); walkB.rotation.x = -Math.PI/2;
+  // background buildings
+  building(26, -14, 14, 8, 10); building(30, -42, 12, 12, 14); building(-28, 12, 12, 7, 10);
+  // trees
+  for (let i = 0; i < 70; i++) { const s = i%2 ? 1 : -1; const x = s*(9 + rand()*28), z = 32 - rand()*86; if (Math.abs(x+21) < 11 && Math.abs(z+38) < 9) continue; if (Math.abs(z) < 2.5 && Math.abs(x) < 15) continue; if (z < -45) continue; tree(x, z, .8 + rand()*.6); }
+  tree(0, -61, 1.1); mesh(new THREE.CylinderGeometry(1.8, 1.9, .5, 24), mat.stone, 0, .25, -61);
+  // clouds
+  for (let i = 0; i < 14; i++) { const g = new THREE.Group(); g.position.set(-120 + rand()*240, 34 + rand()*14, -140 + rand()*170); for (let k = 0; k < 4; k++) mesh(new THREE.SphereGeometry(3 + rand()*2.5, 10, 8), mat.cloud, k*3.4 - 5, rand()*1.4, rand()*2, g, false); g.scale.y = .55; scene.add(g); }
+}
+let seed = 7; function rand(){ seed = (seed*16807) % 2147483647; return (seed - 1) / 2147483646; }
+const trunkG = new THREE.CylinderGeometry(.22, .3, 2, 8), leafG = new THREE.IcosahedronGeometry(1.6, 0);
+function tree(x, z, s){ const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); mesh(trunkG, mat.trunk, 0, 1, 0, g); mesh(leafG, mat.leaf, 0, 3, 0, g); mesh(leafG, mat.leaf2, .3, 4.1, .2, g).scale.setScalar(.72); scene.add(g); }
+function lamp(x, z){ mesh(new THREE.CylinderGeometry(.07, .09, 4, 8), mat.dark, x, 2, z); mesh(new THREE.SphereGeometry(.28, 12, 10), M(0xfffbe8,{emissive:0x9a8f6a}), x, 4.15, z, scene, false); }
+function building(x, z, w, h, d){ const g = new THREE.Group(); g.position.set(x, 0, z); mesh(new THREE.BoxGeometry(w, h, d), mat.brick, 0, h/2, 0, g); mesh(new THREE.BoxGeometry(w+.4, .4, d+.4), mat.stone, 0, h+.2, 0, g); scene.add(g); }
+
+/* ---------- Frog Baby character ---------- */
+function starGeo(R, r){ const sh = new THREE.Shape(); for (let i = 0; i < 10; i++) { const rad = i % 2 ? r : R, a = Math.PI/2 + i*Math.PI/5; i ? sh.lineTo(Math.cos(a)*rad, Math.sin(a)*rad) : sh.moveTo(Math.cos(a)*rad, Math.sin(a)*rad); } return new THREE.ExtrudeGeometry(sh, {depth:.07, bevelEnabled:true, bevelSize:.025, bevelThickness:.025, bevelSegments:2}); }
+function arcMesh(r, tube, m, parent, x, y, z, up){ const o = mesh(new THREE.TorusGeometry(r, tube, 8, 20, Math.PI), m, x, y, z, parent, false); if (!up) o.rotation.z = Math.PI; return o; }
+function makeStudent(){
+  const g = new THREE.Group(); scene.add(g);
+  const skin = M(0xf6d2b8,{roughness:.6}), hair = M(0x5a3420,{roughness:.9}), red = M(0xb3182e,{roughness:.65}), red2 = M(0xc42a3e,{roughness:.7}), shoe = M(0x7d1426,{roughness:.6}), shirt = M(0xfbfbf8), gold = M(0xe8b23a,{metalness:.4, roughness:.35}), line = M(0x4a2a22), blush = M(0xf2a0a6,{roughness:1});
+  const green = M(0x4caa3c,{roughness:.6}), lgreen = M(0x9ed072,{roughness:.7}), eyeW = M(0xffffff,{roughness:.3}), eyeB = M(0x1f2a2e,{roughness:.2});
+  // legs + shoes
+  const legs = [-1, 1].map(s => { const p = new THREE.Group(); p.position.set(s*.2, .6, 0); g.add(p); mesh(new THREE.CylinderGeometry(.15, .14, .36, 14), red, 0, -.2, 0, p); mesh(new THREE.SphereGeometry(.18, 16, 12), shoe, 0, -.47, .05, p).scale.set(1, .62, 1.35); return p; });
+  const torso = new THREE.Group(); torso.position.y = 0; g.add(torso);
+  // shirt + round overalls
+  mesh(new THREE.SphereGeometry(.4, 24, 18), shirt, 0, 1.22, 0, torso).scale.set(1.08, .8, .95);
+  mesh(new THREE.SphereGeometry(.5, 32, 24, 0, Math.PI*2, Math.PI*.3, Math.PI*.7), red, 0, .96, 0, torso).scale.set(1.04, 1.02, .94);
+  const bib = mesh(new THREE.BoxGeometry(.5, .32, .08), red, 0, 1.27, .33, torso); bib.rotation.x = -.18;
+  const pocket = mesh(new THREE.BoxGeometry(.3, .2, .03), red2, 0, 1.0, .47, torso); pocket.rotation.x = -.05;
+  for (const sd of [-1, 1]) { const st = mesh(new THREE.BoxGeometry(.08, .34, .05), red, sd*.2, 1.47, .25, torso); st.rotation.x = -.5; mesh(new THREE.SphereGeometry(.04, 10, 8), gold, sd*.19, 1.38, .38, torso, false); }
+  // head
+  const head = new THREE.Group(); head.position.y = 1.98; torso.add(head);
+  mesh(new THREE.SphereGeometry(.62, 32, 24), skin, 0, 0, 0, head).scale.set(1.06, .96, 1);
+  for (const sd of [-1, 1]) mesh(new THREE.SphereGeometry(.12, 12, 10), skin, sd*.66, -.04, -.02, head).scale.set(.6, 1, .8);
+  const cap = mesh(new THREE.SphereGeometry(.665, 32, 20, 0, Math.PI*2, 0, Math.PI*.42), hair, 0, .02, -.03, head); cap.scale.set(1.06, 1, 1.02); cap.rotation.x = -.22;
+  mesh(new THREE.SphereGeometry(.655, 32, 20, Math.PI, Math.PI, 0, Math.PI*.66), hair, 0, 0, -.01, head).scale.set(1.06, .97, 1.02);
+  [-.36, -.14, .1, .33].forEach((x, i) => { const bn = mesh(new THREE.SphereGeometry(.16, 14, 10), hair, x, .3 - Math.abs(x)*.25, .5 - Math.abs(x)*.22, head, false); bn.scale.set(1.25, .6, .55); bn.rotation.z = x*.6; });
+  mesh(new THREE.SphereGeometry(.2, 18, 14), hair, 0, .66, -.12, head);
+  const star = mesh(starGeo(.17, .075), M(0xffd447,{emissive:0xc98a10, metalness:.3, roughness:.3}), 0, .98, -.12, head, false);
+  star.geometry.center();
+  for (const sd of [-1, 1]) { const e = arcMesh(.075, .019, line, head, sd*.2, .03, .585, true); e.rotation.x = -.12; mesh(new THREE.SphereGeometry(.1, 14, 10), blush, sd*.34, -.12, .5, head, false).scale.set(1, .7, .25); }
+  mesh(new THREE.SphereGeometry(.05, 10, 8), skin, 0, -.04, .62, head, false);
+  const smile = arcMesh(.1, .017, line, head, 0, -.13, .59, false); smile.rotation.x = -.18;
+  // arms
+  const arms = [-1, 1].map(sd => { const p = new THREE.Group(); p.position.set(sd*.44, 1.3, 0); torso.add(p); mesh(new THREE.SphereGeometry(.16, 14, 12), shirt, 0, -.02, 0, p); const a = new THREE.Group(); a.rotation.z = sd*.22; p.add(a); mesh(new THREE.CylinderGeometry(.09, .1, .38, 12), skin, 0, -.22, 0, a); mesh(new THREE.SphereGeometry(.11, 12, 10), skin, 0, -.44, .02, a); return p; });
+  // frog backpack
+  const bp = new THREE.Group(); bp.position.set(0, 1.12, -.5); torso.add(bp);
+  mesh(new THREE.SphereGeometry(.36, 24, 18), green, 0, 0, 0, bp).scale.set(1, 1.08, .55);
+  mesh(new THREE.BoxGeometry(.4, .18, .1), lgreen, 0, -.14, -.18, bp);
+  for (const sd of [-1, 1]) { mesh(new THREE.SphereGeometry(.12, 14, 12), green, sd*.17, .37, -.02, bp); mesh(new THREE.SphereGeometry(.075, 12, 10), eyeW, sd*.17, .39, -.1, bp, false); mesh(new THREE.SphereGeometry(.042, 10, 8), eyeB, sd*.17, .39, -.165, bp, false); mesh(new THREE.SphereGeometry(.05, 10, 8), blush, sd*.2, .1, -.19, bp, false).scale.set(1, .7, .3); const st = mesh(new THREE.BoxGeometry(.07, .5, .05), green, sd*.27, 1.24, .1, torso); st.rotation.x = .25; }
+  const bs = arcMesh(.08, .015, line, bp, 0, .12, -.2, false); bs.rotation.y = Math.PI;
+  // frog friend
+  const fr = new THREE.Group(); scene.add(fr);
+  const teal = M(0x3f9c9c,{roughness:.6}), belly = M(0x9fd2cf,{roughness:.7});
+  const fb = new THREE.Group(); fr.add(fb);
+  mesh(new THREE.SphereGeometry(.42, 24, 18), teal, 0, .38, 0, fb).scale.set(1.15, .9, 1);
+  mesh(new THREE.SphereGeometry(.3, 18, 14), belly, 0, .3, .2, fb, false).scale.set(1.05, .7, .7);
+  for (const sd of [-1, 1]) { mesh(new THREE.SphereGeometry(.16, 14, 12), teal, sd*.22, .72, .08, fb); mesh(new THREE.SphereGeometry(.11, 12, 10), eyeW, sd*.22, .74, .2, fb, false); mesh(new THREE.SphereGeometry(.06, 10, 8), eyeB, sd*.22, .74, .29, fb, false); mesh(new THREE.SphereGeometry(.13, 12, 10), teal, sd*.3, .06, .12, fb).scale.set(1, .5, 1.3); mesh(new THREE.SphereGeometry(.06, 10, 8), blush, sd*.32, .44, .33, fb, false).scale.set(1, .7, .3); }
+  const fs = arcMesh(.13, .022, M(0x24494a), fb, 0, .48, .4, false); fs.rotation.x = -.25;
+  fr.position.set(1.3, 0, 13.5);
+  return {g, legs, arms, torso, star, friend:fr, fb, phase:0, heading:Math.PI, hop:0};
+}
+
+/* ---------- Signs ---------- */
+const clickables = [];
+function signTex(course, color){
+  return tex(640, 420, (x, W, H) => {
+    x.fillStyle = '#ffffff'; x.fillRect(0,0,W,H);
+    x.fillStyle = color; x.fillRect(0,0,W,118);
+    x.fillStyle = '#fff'; x.font = '700 70px "Barlow Condensed"'; x.textBaseline = 'middle'; x.fillText(course.c, 30, 62);
+    if (course.cr) { const label = course.cr + ' cr'; x.font = '700 34px "Source Sans 3"'; const w = x.measureText(label).width + 30; x.fillStyle = 'rgba(255,255,255,.22)'; rr(x, W-w-24, 38, w, 50, 25); x.fill(); x.fillStyle = '#fff'; x.fillText(label, W-w-9, 64); }
+    x.fillStyle = '#211c1d'; x.font = '700 40px "Source Sans 3"'; x.textBaseline = 'top';
+    let lines = wrap(x, course.t, W-60); if (lines.length > 4) { lines = lines.slice(0,4); lines[3] += '...'; }
+    lines.forEach((l, i) => x.fillText(l, 30, 146 + i*48));
+    x.fillStyle = '#8a7f80'; x.font = '600 26px "Source Sans 3"'; x.fillText(course.lab ? 'Tap to open the lab' : 'Tap to learn more', 30, H-48);
+    x.fillStyle = color; x.fillRect(0, H-10, W, 10);
+  });
+}
+function makeSign(course, color, item){
+  const g = new THREE.Group();
+  for (const s of [-1, 1]) mesh(new THREE.CylinderGeometry(.07, .07, 1.7, 8), mat.dark, s*1.25, .85, -.05, g);
+  const side = M(0xf2ecec);
+  const board = mesh(new THREE.BoxGeometry(3.2, 2.1, .12), [side, side, side, side, new THREE.MeshStandardMaterial({map:signTex(course, color), roughness:.6}), M(color)], 0, 2.65, 0, g);
+  board.userData.item = item; clickables.push(board);
+  return g;
+}
+function addLabDeco(g){
+  const green = M(0x4caa3c), w = M(0xffffff, {roughness:.3}), b = M(0x1f2a2e, {roughness:.2});
+  for (const sd of [-1, 1]) { mesh(new THREE.SphereGeometry(.34, 18, 14), green, sd*.95, 3.75, 0, g); mesh(new THREE.SphereGeometry(.22, 14, 12), w, sd*.95, 3.8, .2, g, false); mesh(new THREE.SphereGeometry(.12, 12, 10), b, sd*.95, 3.8, .37, g, false); }
+  const star = mesh(starGeo(.26, .11), M(0xffd447, {emissive:0xc98a10, metalness:.3, roughness:.3}), 0, 4.15, 0, g, false); star.geometry.center(); g.userData.star = star; labStars.push(star);
+}
+const labStars = [];
+function makeGate(name, color){
+  const g = new THREE.Group();
+  const gm = M(color, {transparent:true}), wm = M(0xffffff, {transparent:true});
+  const t = plateTex(name.toUpperCase(), color, '#ffffff', 1024, 140, 74), bm = new THREE.MeshBasicMaterial({map:t, transparent:true});
+  for (const s of [-1, 1]) { mesh(new THREE.BoxGeometry(.35, 4.6, .35), gm, s*3.5, 2.3, 0, g); mesh(new THREE.SphereGeometry(.26, 12, 10), wm, s*3.5, 4.75, 0, g); }
+  mesh(new THREE.BoxGeometry(7.4, 1, .14), gm, 0, 4.05, 0, g);
+  for (const r of [0, Math.PI]) { const p = mesh(new THREE.PlaneGeometry(7.2, .98), bm, 0, 4.05, r ? -.08 : .08, g, false); p.rotation.y = r; }
+  g.userData.mats = [gm, wm, bm];
+  return g;
+}
+function setFade(obj, op){ for (const m of obj.userData.mats) { m.opacity = op; m.depthWrite = op > .98; } obj.traverse(o => { if (o.isMesh) o.castShadow = op > .5; }); }
+
+/* ---------- Branch paths ---------- */
+const branches = {};
+function buildBranch(key){
+  const dirX = INFO[key].dirX, z0 = -58, items = [];
+  const P = (s, off) => new THREE.Vector3(dirX*(9 + s), 0, z0 + off);
+  let s = 4, n = 0;
+  DATA[key].forEach((zn, zi) => {
+    const gate = makeGate(zn.zone, zn.color); gate.position.copy(P(s, 0)); gate.rotation.y = -dirX*Math.PI/2; scene.add(gate);
+    items.push({type:'gate', obj:gate, s, zi}); s += 16;
+    let lastSide = 1;
+    zn.courses.forEach((c, ci) => {
+      let side = ci % 2 ? 1 : -1;
+      if (c.lab) { s -= 5; side = -lastSide; }
+      const pos = P(s, side*4.4);
+      const item = {type:'sign', s, zi, course:c, key, idx:n++};
+      const sg = makeSign(c, c.color || zn.color, item); sg.position.copy(pos); sg.lookAt(pos.x - dirX*6, 0, z0 + side*1.2); scene.add(sg);
+      if (c.lab) { addLabDeco(sg); sg.userData.big = 1.12; }
+      item.obj = sg; items.push(item); s += 5; lastSide = side;
+    });
+    s += 2;
+  });
+  const fin = new THREE.Group(); scene.add(fin);
+  const fpos = P(s + 6, 0); fin.position.copy(fpos); fin.rotation.y = -dirX*Math.PI/2;
+  mesh(new THREE.CylinderGeometry(4.2, 4.4, .4, 32), mat.stone, 0, .2, 0, fin);
+  const fg = makeGate(INFO[key].banner, '#BA0C2F'); fg.scale.setScalar(1.25); fg.position.z = -2.5; fin.add(fg);
+  items.push({type:'fin', obj:fin, s:s + 6});
+  const end = s + 6, len = end + 14;
+  const p = mesh(new THREE.PlaneGeometry(len, 6), mat.walk, dirX*(8 + len/2), .02, z0, scene, false); p.rotation.x = -Math.PI/2;
+  for (let k = 8; k < len; k += 13) for (const sd of [-1, 1]) lamp(dirX*(9 + k), z0 + sd*7.2);
+  for (let k = 0; k < len + 10; k += 4.5) for (const sd of [-1, 1]) { const off = 11 + rand()*16; tree(dirX*(10 + k + rand()*3), z0 + sd*off, .8 + rand()*.5); }
+  items.forEach(it => { it.obj.scale.setScalar(.001); it.obj.visible = false; it.shown = false; });
+  const gateS = items.filter(i => i.type === 'gate').map(i => i.s);
+  branches[key] = {gateS, finPos:fpos.clone(), items, end, dirX, z0, signs:items.filter(i => i.type === 'sign')};
+}
+
+/* ---------- Fork signpost & monument ---------- */
+function arrowTex(text, left){
+  return tex(768, 200, (x, W, H) => {
+    x.fillStyle = '#BA0C2F'; x.beginPath();
+    if (left) { x.moveTo(0, H/2); x.lineTo(90, 0); x.lineTo(W, 0); x.lineTo(W, H); x.lineTo(90, H); }
+    else { x.moveTo(W, H/2); x.lineTo(W-90, 0); x.lineTo(0, 0); x.lineTo(0, H); x.lineTo(W-90, H); }
+    x.closePath(); x.fill();
+    x.fillStyle = '#fff'; x.font = '700 92px "Barlow Condensed"'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, W/2 + (left ? 30 : -30), H/2 + 4);
+  });
+}
+const forkParts = [];
+function buildFork(){
+  forkParts.push(mesh(new THREE.CylinderGeometry(.14, .16, 5, 10), mat.dark, 0, 2.5, -54.5));
+  [['ug', 'UNDERGRADUATE', true, 4.1], ['gr', 'GRADUATE', false, 3.05]].forEach(([k, t, left, y]) => {
+    const b = mesh(new THREE.PlaneGeometry(3.6, .94), new THREE.MeshStandardMaterial({map:arrowTex(t, left), transparent:true, side:THREE.DoubleSide, roughness:.6}), left ? -1.75 : 1.75, y, -54.35, scene, false);
+    b.userData.choose = k; clickables.push(b); forkParts.push(b);
+  });
+}
+let monument;
+function buildMonument(){
+  monument = new THREE.Group(); monument.position.set(5.2, 0, -33); scene.add(monument);
+  mesh(new THREE.BoxGeometry(5.8, .7, 1.4), mat.stone, 0, .35, 0, monument);
+  const t = tex(1024, 440, (x, W, H) => {
+    x.fillStyle = '#BA0C2F'; x.fillRect(0,0,W,H); x.fillStyle = '#fff'; x.textAlign = 'center';
+    x.font = '600 52px "Source Sans 3"'; x.fillText('Department of', W/2, 110);
+    x.font = '700 128px "Barlow Condensed"'; x.fillText('Elementary Education', W/2, 248);
+    x.font = '600 46px "Source Sans 3"'; x.fillText('Teachers College', W/2, 350);
+  });
+  mesh(new THREE.BoxGeometry(5.4, 2.32, .4), [mat.red, mat.red, mat.red, mat.red, new THREE.MeshStandardMaterial({map:t}), mat.red], 0, 1.86, 0, monument);
+  monument.lookAt(-4, 0, -14);
+  monument.scale.setScalar(.001); monument.visible = false;
+}
+
+function groundAt(x, z){
+  for (const k in branches) { const f = branches[k].finPos; if (Math.hypot(x - f.x, z - f.z) < 4.35) return .4; }
+  if (Math.hypot(x, z + 61) < 1.9) return .5;
+  return 0;
+}
+/* ---------- State ---------- */
+let hintGone = false, track = null, camDir = new THREE.Vector3(0, 0, -1), tu = 0, tlat = 0, vel = 0, runOn = false, allOn = false, stu, phase = 'loading', route = null, paused = false, speedMul = 1, cur = null, curKey = null, lastZone = -1, archToast = false, monTime = -1, confetti = [], modalItem = null, wasPaused = false, listTab = 'ug';
+const clock = new THREE.Clock(); let T = 0;
+const seen = new Set();
+
+function toast(msg, ms=2600){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), ms); }
+function show(id, on){ $(id).classList.toggle('hide', !on); if (id !== 'pad') layoutPad(); }
+function layoutPad(){ const pad = $('pad'); if (!pad) return; let h = 0; for (const id of ['hud', 'finish']) { const el = $(id); if (el && !el.classList.contains('hide')) h = Math.max(h, el.offsetHeight); } pad.style.bottom = (h ? h + 24 : 16) + 'px'; }
+const keys = {f:false, b:false, l:false, r:false, run:false};
+function setKey(k, on){ keys[k] = on; const b = document.querySelector(`.pk[data-k="${k}"]`); if (b) b.classList.toggle('on', on); }
+function clearKeys(){ for (const k in keys) setKey(k, false); }
+function setTrack(t){ track = t; camDir.set(t.dx, 0, t.dz); const p = stu.g.position, rx = -t.dz, rz = t.dx; tu = (p.x - t.ox)*t.dx + (p.z - t.oz)*t.dz; tlat = (p.x - t.ox)*rx + (p.z - t.oz)*rz; vel = 0; show('pad', true); }
+function dropTrack(){ track = null; vel = 0; clearKeys(); show('pad', false); }
+function goRoute(pts, done){ route = {pts:pts.map(p => new THREE.Vector3(p[0], 0, p[1])), i:0, done}; }
+
+function start(){
+  show('intro', false); phase = 'walk';
+  setTrack({ox:0, oz:12, dx:0, dz:-1, max:63, boost:1.6, end:toFork}); stu.heading = Math.PI;
+  toast('Hold the up arrow to walk', 3200);
+}
+function toFork(){ dropTrack(); forkParts.forEach(o => o.visible = true); phase = 'fork'; route = null; stu.heading = Math.PI; show('choice', true); show('hud', false); show('finish', false); if (!monument.visible) reveal(monument); }
+function choose(k){
+  if (phase !== 'fork') return;
+  forkParts.forEach(o => o.visible = false);
+  allOn = false; $('allBtn').textContent = 'Show all'; $('allBtn').setAttribute('aria-pressed', false);
+  curKey = k; cur = branches[k]; lastZone = -1; show('choice', false); show('hud', true); show('openList', true);
+  phase = 'branch'; paused = false;
+  const d = cur.dirX; camDir.set(d, 0, 0); goRoute([[d*4, -55.6], [d*9, -58]], () => { setTrack({ox:d*9, oz:-58, dx:d, dz:0, max:cur.end, end:finish}); stu.heading = Math.atan2(d, 0); });
+  listTab = k; updateHud(); toast(INFO[k].name + ' path');
+}
+function finish(){
+  phase = 'end'; route = null; vel = 0; show('hud', false); show('finish', true);
+  const i = INFO[curKey]; $('finT').textContent = i.finT; $('finP').textContent = i.finP;
+  $('otherBtn').textContent = 'Explore the ' + (curKey === 'ug' ? 'graduate' : 'undergraduate') + ' path';
+  cur.items.forEach(it => { if (!it.shown) reveal(it.obj, it); });
+  burst();
+}
+function teleportFork(){
+  const f = $('fade'); f.style.opacity = 1;
+  dropTrack();
+  setTimeout(() => { stu.g.position.set(0, 0, -51); stu.friend.position.set(1.3, 0, -50); route = null; toFork(); camPos.set(0, 7, -42); f.style.opacity = 0; }, reduce ? 0 : 350);
+}
+function restart(){
+  dropTrack(); const f = $('fade'); f.style.opacity = 1;
+  setTimeout(() => {
+    for (const k in branches) branches[k].items.forEach(it => { it.shown = false; it.anim = null; it.obj.visible = false; it.obj.scale.setScalar(.001); });
+    monument.visible = false; monument.scale.setScalar(.001); monTime = -1; archToast = false; seen.clear();
+    stu.g.position.set(0, 0, 12); stu.friend.position.set(1.3, 0, 13.5); stu.heading = Math.PI; route = null; phase = 'intro';
+    ['choice', 'hud', 'finish', 'openList'].forEach(id => show(id, false)); show('intro', true); forkParts.forEach(o => o.visible = true);
+    f.style.opacity = 0;
+  }, reduce ? 0 : 350);
+}
+function reveal(obj, it){ obj.visible = true; if (it) it.shown = true; const a = {t0:T}; if (it) it.anim = a; else obj.userData.anim = a; if (it && it.type === 'sign') seen.add(it.course.c + it.key); }
+
+/* ---------- HUD, list, modal ---------- */
+function updateHud(){
+  if (!cur) return;
+  const z = DATA[curKey][Math.max(lastZone, 0)];
+  $('zone').textContent = lastZone < 0 ? INFO[curKey].name + ' path' : z.zone;
+  $('znote').textContent = lastZone < 0 ? 'Signs appear as you walk. Tap one to read about it.' : z.note;
+  const shown = cur.signs.filter(s => s.shown).length;
+  $('meter').style.width = (shown / cur.signs.length * 100) + '%';
+}
+function renderList(){
+  document.querySelectorAll('.tabs .btn').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === listTab));
+  const b = branches[listTab];
+  $('list').innerHTML = DATA[listTab].map((zn, zi) => `<div class="zh">${zn.zone}</div>` + b.signs.filter(s => s.zi === zi).map(s =>
+    `<button class="li${seen.has(s.course.c + listTab) ? ' seen' : ''}" data-i="${s.idx}"><b>${s.course.c}</b><span>${s.course.t}</span><i class="dot" aria-hidden="true"></i></button>`).join('')).join('');
+}
+function openModal(item){
+  modalItem = item; const zn = DATA[item.key][item.zi], c = item.course;
+  if (!$('modal').classList.contains('hide')) {} else { wasPaused = paused; paused = true; }
+  $('mHead').style.background = zn.color;
+  $('mCode').textContent = c.c;
+  $('mMeta').textContent = (c.cr ? c.cr + ' credits | ' : '') + zn.zone + ' | ' + INFO[item.key].name;
+  $('mTitle').textContent = c.t; $('mDesc').textContent = c.d;
+  const ul = $('mList'); ul.innerHTML = ''; (c.list || []).forEach(t => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); }); ul.classList.toggle('hide', !c.list);
+  $('mNote').textContent = zn.note; show('mLinkWrap', !!c.link); if (c.link) $('mLink').href = c.link; $('mHead').style.background = c.color || zn.color;
+  const all = branches[item.key].signs; $('mPrev').disabled = item.idx === 0; $('mNext').disabled = item.idx === all.length - 1;
+  show('modal', true); $('mClose').focus();
+  seen.add(c.c + item.key);
+}
+function closeModal(){ show('modal', false); paused = wasPaused; modalItem = null; if ($('drawer').classList.contains('open')) renderList(); }
+function stepModal(d){ const all = branches[modalItem.key].signs; const n = all[modalItem.idx + d]; if (n) openModal(n); }
+
+/* ---------- Picking ---------- */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let down = null, hovered = null;
+function pickAt(e){
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const list = clickables.filter(m => m.userData.choose ? phase === 'fork' : (m.userData.item.shown && m.parent.visible));
+  const h = ray.intersectObjects(list, false)[0]; return h ? h.object : null;
+}
+renderer.domElement.addEventListener('pointerdown', e => { down = {x:e.clientX, y:e.clientY}; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) return; down = null;
+  if (!$('modal').classList.contains('hide')) return;
+  const o = pickAt(e); if (!o) return;
+  if (o.userData.choose) choose(o.userData.choose); else openModal(o.userData.item);
+});
+renderer.domElement.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return;
+  const o = pickAt(e); renderer.domElement.style.cursor = o ? 'pointer' : 'default';
+  if (hovered !== o) { if (hovered) hovered.scale.setScalar(1); hovered = o; if (o) o.scale.setScalar(1.06); }
+});
+
+/* ---------- Controls ---------- */
+$('startBtn').onclick = () => start();
+$('skipBtn').onclick = () => { show('intro', false); stu.g.position.set(0, 0, -51); stu.friend.position.set(1.3, 0, -50); archToast = true; camPos.set(0, 7, -42); toFork(); };
+document.querySelectorAll('.tile').forEach(b => b.onclick = () => choose(b.dataset.k));
+const KM = {ArrowUp:'f', KeyW:'f', ArrowDown:'b', KeyS:'b', ArrowLeft:'l', KeyA:'l', ArrowRight:'r', KeyD:'r', ShiftLeft:'run', ShiftRight:'run'};
+addEventListener('keydown', e => { const k = KM[e.code]; if (!k || !$('modal').classList.contains('hide')) return; if (e.code.startsWith('Arrow') && track) e.preventDefault(); setKey(k, true); });
+addEventListener('keyup', e => { const k = KM[e.code]; if (k) setKey(k, false); });
+addEventListener('blur', clearKeys);
+document.querySelectorAll('.pk').forEach(b => { const k = b.dataset.k;
+  b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {} setKey(k, true); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => setKey(k, false));
+  b.addEventListener('contextmenu', e => e.preventDefault()); });
+$('runBtn').onclick = () => { runOn = !runOn; $('runBtn').textContent = 'Run: ' + (runOn ? 'on' : 'off'); $('runBtn').setAttribute('aria-pressed', runOn); };
+$('speedBtn').onclick = () => { speedMul = speedMul === 1 ? 2 : speedMul === 2 ? 3 : 1; $('speedBtn').textContent = 'Speed ' + speedMul + 'x'; };
+function setAll(on){
+  allOn = on; $('allBtn').textContent = on ? 'Hide upcoming' : 'Show all'; $('allBtn').setAttribute('aria-pressed', on);
+  if (!cur) return;
+  const charS = Math.abs(stu.g.position.x) - 9;
+  cur.items.forEach(it => {
+    if (it.type === 'fin') return;
+    if (on && !it.shown) reveal(it.obj, it);
+    if (!on && it.shown && charS < it.s - 11) { it.shown = false; it.anim = null; it.obj.visible = false; it.obj.scale.setScalar(.001); }
+  });
+  updateHud();
+}
+$('allBtn').onclick = () => { if (!cur) return; setAll(!allOn); toast(allOn ? 'All courses on this path are up' : 'Upcoming courses hidden again'); };
+$('forkBtn').onclick = teleportFork;
+$('otherBtn').onclick = () => { const k = curKey === 'ug' ? 'gr' : 'ug'; show('finish', false); teleportFork(); setTimeout(() => choose(k), reduce ? 50 : 500); };
+$('restartBtn').onclick = restart;
+const openList = () => { renderList(); $('drawer').classList.add('open'); $('closeList').focus(); };
+$('openList').onclick = openList; $('finList').onclick = openList;
+$('closeList').onclick = () => $('drawer').classList.remove('open');
+document.querySelectorAll('.tabs .btn').forEach(b => b.onclick = () => { listTab = b.dataset.t; renderList(); });
+$('list').addEventListener('click', e => { const b = e.target.closest('.li'); if (b) openModal(branches[listTab].signs[+b.dataset.i]); });
+$('mClose').onclick = closeModal; $('mPrev').onclick = () => stepModal(-1); $('mNext').onclick = () => stepModal(1);
+$('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (!$('modal').classList.contains('hide')) closeModal(); else $('drawer').classList.remove('open'); }
+  if (!$('modal').classList.contains('hide')) { if (e.key === 'ArrowRight') stepModal(1); if (e.key === 'ArrowLeft') stepModal(-1); }
+});
+
+/* ---------- Confetti ---------- */
+function burst(){
+  if (reduce) return;
+  const cols = [0xBA0C2F, 0xffffff, 0xf4c430], g = new THREE.PlaneGeometry(.18, .26);
+  for (let i = 0; i < 160; i++) {
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color:lin(cols[i%3]), side:THREE.DoubleSide}));
+    m.position.copy(stu.g.position).add(new THREE.Vector3((rand()-.5)*3, 4 + rand()*2, (rand()-.5)*3));
+    m.userData.v = new THREE.Vector3((rand()-.5)*7, 4 + rand()*5, (rand()-.5)*7); m.userData.r = rand()*6;
+    scene.add(m); confetti.push(m);
+  }
+  setTimeout(() => { confetti.forEach(m => scene.remove(m)); confetti = []; }, 5000);
+}
+
+/* ---------- Loop ---------- */
+const camPos = new THREE.Vector3(10, 6, 36), camLook = new THREE.Vector3(0, 4, 0), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
+const easeBack = t => { const c = 1.7; return 1 + (c + 1)*Math.pow(t - 1, 3) + c*Math.pow(t - 1, 2); };
+function animScale(obj, a){ if (!a) return; const big = obj.userData.big || 1, k = Math.min((T - a.t0) / .65, 1); obj.scale.setScalar(Math.max((reduce ? 1 : easeBack(k))*big, .001)); if (k >= 1) { obj.scale.setScalar(big); return true; } }
+function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < 600 ? 66 : 55; camera.updateProjectionMatrix(); }
+addEventListener('resize', () => { resize(); layoutPad(); });
+
+function tick(){
+  const dt = Math.min(clock.getDelta(), .05); T += dt;
+  let moving = false, pace = 1; const p = stu.g.position;
+  const blocked = !$('modal').classList.contains('hide') || $('drawer').classList.contains('open');
+  if (track && !route) {
+    const inF = blocked ? 0 : (keys.f ? 1 : 0) - (keys.b ? 1 : 0), inL = blocked ? 0 : (keys.r ? 1 : 0) - (keys.l ? 1 : 0);
+    if (phase === 'end' && inF < 0) { phase = 'branch'; show('finish', false); show('hud', true); updateHud(); }
+    const maxV = 4.4*speedMul*(track.boost || 1)*((keys.run || runOn) ? 1.8 : 1), target = inF*maxV;
+    const acc = target === 0 ? 12 : (Math.sign(target) !== Math.sign(vel) && vel !== 0 ? 16 : 6);
+    vel += Math.max(-acc*dt, Math.min(acc*dt, target - vel));
+    if (Math.abs(vel) > 3 && !hintGone) { hintGone = true; setTimeout(() => { document.querySelector('.phint').style.display = 'none'; layoutPad(); }, 4000); }
+    tu += vel*dt; if (tu < 0) { tu = 0; vel = Math.max(vel, 0); } if (tu > track.max) { tu = track.max; vel = Math.min(vel, 0); }
+    tlat = Math.max(-2.3, Math.min(2.3, tlat + inL*3*dt));
+    const rx = -track.dz, rz = track.dx;
+    p.x = track.ox + track.dx*tu + rx*tlat; p.z = track.oz + track.dz*tu + rz*tlat;
+    const mx = track.dx*vel + rx*inL*3, mz = track.dz*vel + rz*inL*3, sp = Math.hypot(mx, mz);
+    if (sp > .06) { stu.heading = Math.atan2(mx, mz); moving = true; pace = Math.max(sp / 4.4, .35); }
+    if (tu >= track.max - .01 && inF > 0 && phase !== 'end') track.end();
+  }
+  if (route && !paused) {
+    const tgt = route.pts[route.i]; tmp.subVectors(tgt, p); tmp.y = 0; const dist = tmp.length(), step = 4.4*speedMul*dt;
+    if (dist > .001) stu.heading = Math.atan2(tmp.x, tmp.z);
+    if (dist <= step) { p.x = tgt.x; p.z = tgt.z; route.i++; if (route.i >= route.pts.length) { const d = route.done; route = null; d && d(); } }
+    else { p.addScaledVector(tmp, step / dist); moving = true; pace = speedMul; }
+  }
+  p.y += (groundAt(p.x, p.z) - p.y) * Math.min(1, dt*12);
+  // turning & walk cycle
+  let dh = stu.heading - stu.g.rotation.y; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); stu.g.rotation.y += dh * Math.min(1, dt*10);
+  if (moving) stu.phase += dt*9*Math.sqrt(pace);
+  const sw = moving ? Math.sin(stu.phase) : 0, amp = moving ? .7 : 0;
+  stu.legs[0].rotation.x = sw*amp; stu.legs[1].rotation.x = -sw*amp;
+  stu.arms[0].rotation.x = -sw*amp*.8; stu.arms[1].rotation.x = sw*amp*.8;
+  stu.torso.position.y = moving ? Math.abs(Math.cos(stu.phase))*.07 : Math.sin(T*2)*.015;
+  stu.torso.rotation.z = moving ? Math.sin(stu.phase)*.04 : 0;
+  labStars.forEach(st => st.rotation.y += dt*1.6);
+  stu.star.rotation.y += dt*1.6; stu.star.position.y = .98 + Math.sin(T*2.5)*.04;
+  { const f = stu.friend, rgt = new THREE.Vector3(Math.cos(stu.g.rotation.y), 0, -Math.sin(stu.g.rotation.y)), fw = new THREE.Vector3(Math.sin(stu.g.rotation.y), 0, Math.cos(stu.g.rotation.y));
+    const want = p.clone().addScaledVector(rgt, -1.25).addScaledVector(fw, -.9), d = want.clone().sub(f.position); d.y = 0; const dist = d.length();
+    f.position.addScaledVector(d, Math.min(1, dt*4)); f.position.y += (groundAt(f.position.x, f.position.z) - f.position.y) * Math.min(1, dt*12);
+    if (dist > .08) { stu.hop += dt*10*Math.sqrt(Math.max(pace, 1)); f.rotation.y = Math.atan2(d.x, d.z); } else { stu.hop = 0; let r = stu.g.rotation.y - f.rotation.y; r = Math.atan2(Math.sin(r), Math.cos(r)); f.rotation.y += r*Math.min(1, dt*4); }
+    const h = Math.abs(Math.sin(stu.hop)); stu.fb.position.y = h*.35; stu.fb.scale.set(1 + (1-h)*.06*(dist > .08), 1 - (1-h)*.08*(dist > .08), 1); }
+  // events on the main walk
+  if (!archToast && p.z < -.5) { archToast = true; toast('Welcome to Ball State University'); }
+  if (!monument.visible && p.z < -17) { reveal(monument); toast('Teachers College: home of Elementary Education', 3200); }
+  if (monument.userData.anim && animScale(monument, monument.userData.anim)) monument.userData.anim = null;
+  // branch reveals
+  if (cur && (phase === 'branch' || phase === 'end')) {
+    const gateS = cur.gateS;
+    const s = Math.abs(p.x) - 9, camS = Math.abs(camera.position.x) - 9; let changed = false;
+    cur.items.forEach(it => {
+      if (!it.shown && phase === 'branch' && s >= it.s - 11 && it.type !== 'fin' && (it.type === 'gate' || camS > gateS[it.zi] + .5)) { reveal(it.obj, it); changed = true; }
+      if (!it.shown && it.type === 'fin' && s >= it.s - 16) reveal(it.obj, it);
+      if (it.type === 'gate' && it.zi > lastZone && s >= it.s - 2) { lastZone = it.zi; changed = true; toast(DATA[curKey][it.zi].zone); }
+    });
+    if (changed) updateHud();
+  }
+  for (const k in branches) branches[k].items.forEach(it => { if (it.anim && animScale(it.obj, it.anim)) it.anim = null; });
+  // confetti
+  confetti.forEach(m => { m.userData.v.y -= 9.8*dt*.5; m.position.addScaledVector(m.userData.v, dt); m.rotation.x += m.userData.r*dt; m.rotation.y += m.userData.r*dt*.7; if (m.position.y < .05) { m.position.y = .05; m.userData.v.set(0,0,0); } });
+  // camera
+  const fwd = tmp2.copy(camDir);
+  let want, look;
+  if (phase === 'intro' || phase === 'loading') { want = tmp.set(9 + Math.sin(T*.25)*2, 5.8, 34); look = new THREE.Vector3(0, 4.2, 2); }
+  else if (phase === 'fork') { want = tmp.set(0, 6.5, -42.5); look = new THREE.Vector3(0, 2.8, -56); }
+  else if (phase === 'end') { const a = T*.2; want = tmp.set(p.x + Math.sin(a)*12, 6.5, p.z + Math.cos(a)*12); look = new THREE.Vector3(p.x, 2.2, p.z); }
+  else { const back = innerWidth < 600 ? 11 : 9.5; want = tmp.copy(p).addScaledVector(fwd, -back); want.y = 5.6; look = new THREE.Vector3().copy(p).addScaledVector(fwd, 7); look.y = 2; }
+  const k = 1 - Math.exp(-dt*2.6); camPos.lerp(want, k); camLook.lerp(look, k);
+  camera.position.copy(camPos); camera.lookAt(camLook);
+  sun.position.set(p.x + 16, 28, p.z + 12); sun.target.position.copy(p);
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+
+/* ---------- Boot ---------- */
+const fontWait = Promise.all(['700 70px "Barlow Condensed"', '700 40px "Source Sans 3"', '600 26px "Source Sans 3"'].map(f => document.fonts.load(f)));
+Promise.race([fontWait, new Promise(r => setTimeout(r, 2500))]).catch(() => {}).then(() => {
+  buildCampus(); buildFork(); buildMonument(); buildBranch('ug'); buildBranch('gr');
+  stu = makeStudent(); stu.g.position.set(0, 0, 12); stu.g.rotation.y = Math.PI;
+  resize(); phase = 'intro'; $('loading').remove(); tick();
+});
+}
+</script>
+</body>
+</html>
