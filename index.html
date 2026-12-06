@@ -371,6 +371,23 @@ function addLabDeco(g){
   const star = mesh(starGeo(.26, .11), M(0xffd447, {emissive:0xc98a10, metalness:.3, roughness:.3}), 0, 4.15, 0, g, false); star.geometry.center(); g.userData.star = star; labStars.push(star);
 }
 const labStars = [];
+let labInfo = null, labDone = false, lastPrompt = -9;
+try { labDone = localStorage.getItem('eledWalkLabDone') === '1'; } catch (_) {}
+function buildBarrier(L, P){
+  const g = new THREE.Group(); g.position.copy(P(L.bs, 0)); g.rotation.y = -L.dirX*Math.PI/2; scene.add(g);
+  for (const sd of [-1, 1]) { mesh(new THREE.BoxGeometry(.4, 1.6, .4), mat.dark, sd*3.3, .8, 0, g); mesh(new THREE.SphereGeometry(.24, 12, 10), M(0xffd447, {emissive:0x8a6010}), sd*3.3, 1.75, 0, g); }
+  const pivot = new THREE.Group(); pivot.position.set(-3.3, 1.3, 0); g.add(pivot);
+  const stripe = tex(1024, 80, (x, W, H) => { for (let i = 0; i < 16; i++) { x.fillStyle = i % 2 ? '#ffffff' : '#BA0C2F'; x.fillRect(i*64, 0, 64, H); } });
+  mesh(new THREE.BoxGeometry(6.6, .32, .16), new THREE.MeshStandardMaterial({map:stripe}), 3.3, 0, 0, pivot);
+  const lt = plateTex('TRY THE VIRTUAL LAB TO CONTINUE', '#3f8a3a', '#ffffff', 1024, 110, 64);
+  for (const r of [0, Math.PI]) { const pl = mesh(new THREE.PlaneGeometry(4.6, .5), new THREE.MeshBasicMaterial({map:lt}), 3.3, .5, r ? -.09 : .09, pivot, false); pl.rotation.y = r; }
+  L.obj = g; L.pivot = pivot; if (labDone) pivot.rotation.z = 1.45;
+}
+function unlockLab(){
+  if (labDone) return; labDone = true;
+  try { localStorage.setItem('eledWalkLabDone', '1'); } catch (_) {}
+  setTimeout(() => toast('Thanks for trying the lab! The path to the finish is open.', 3600), 400);
+}
 function makeGate(name, color){
   const g = new THREE.Group();
   const gm = M(color, {transparent:true}), wm = M(0xffffff, {transparent:true});
@@ -399,7 +416,7 @@ function buildBranch(key){
       const pos = P(s, side*4.4);
       const item = {type:'sign', s, zi, course:c, key, idx:n++};
       const sg = makeSign(c, c.color || zn.color, item); sg.position.copy(pos); sg.lookAt(pos.x - dirX*6, 0, z0 + side*1.2); scene.add(sg);
-      if (c.lab) { addLabDeco(sg); sg.userData.big = 1.12; }
+      if (c.lab) { addLabDeco(sg); sg.userData.big = 1.12; labInfo = {item, s, bs:s + 4, dirX}; }
       item.obj = sg; items.push(item); s += 5; lastSide = side;
     });
     s += 2;
@@ -414,6 +431,7 @@ function buildBranch(key){
   for (let k = 8; k < len; k += 13) for (const sd of [-1, 1]) lamp(dirX*(9 + k), z0 + sd*7.2);
   for (let k = 0; k < len + 10; k += 4.5) for (const sd of [-1, 1]) { const off = 11 + rand()*16; tree(dirX*(10 + k + rand()*3), z0 + sd*off, .8 + rand()*.5); }
   items.forEach(it => { it.obj.scale.setScalar(.001); it.obj.visible = false; it.shown = false; });
+  if (labInfo && labInfo.item.key === key && !labInfo.obj) buildBarrier(labInfo, P);
   const gateS = items.filter(i => i.type === 'gate').map(i => i.s);
   branches[key] = {gateS, finPos:fpos.clone(), items, end, dirX, z0, signs:items.filter(i => i.type === 'sign')};
 }
@@ -533,7 +551,7 @@ function openModal(item){
   $('mMeta').textContent = (c.cr ? c.cr + ' credits | ' : '') + zn.zone + ' | ' + INFO[item.key].name;
   $('mTitle').textContent = c.t; $('mDesc').textContent = c.d;
   const ul = $('mList'); ul.innerHTML = ''; (c.list || []).forEach(t => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); }); ul.classList.toggle('hide', !c.list);
-  $('mNote').textContent = zn.note; show('mLinkWrap', !!c.link); if (c.link) $('mLink').href = c.link; $('mHead').style.background = c.color || zn.color;
+  $('mNote').textContent = c.lab ? (labDone ? 'You have tried the lab. The path to the finish is open.' : 'Open the lab once to raise the barrier and finish the walk.') : zn.note; show('mLinkWrap', !!c.link); if (c.link) $('mLink').href = c.link; $('mHead').style.background = c.color || zn.color;
   const all = branches[item.key].signs; $('mPrev').disabled = item.idx === 0; $('mNext').disabled = item.idx === all.length - 1;
   show('modal', true); $('mClose').focus();
   seen.add(c.c + item.key);
@@ -597,6 +615,7 @@ $('openList').onclick = openList; $('finList').onclick = openList;
 $('closeList').onclick = () => $('drawer').classList.remove('open');
 document.querySelectorAll('.tabs .btn').forEach(b => b.onclick = () => { listTab = b.dataset.t; renderList(); });
 $('list').addEventListener('click', e => { const b = e.target.closest('.li'); if (b) openModal(branches[listTab].signs[+b.dataset.i]); });
+$('mLink').addEventListener('click', () => { unlockLab(); if (modalItem) $('mNote').textContent = 'You have tried the lab. The path to the finish is open.'; });
 $('mClose').onclick = closeModal; $('mPrev').onclick = () => stepModal(-1); $('mNext').onclick = () => stepModal(1);
 $('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 addEventListener('keydown', e => {
@@ -641,6 +660,11 @@ function tick(){
     p.x = track.ox + track.dx*tu + rx*tlat; p.z = track.oz + track.dz*tu + rz*tlat;
     const mx = track.dx*vel + rx*inL*3, mz = track.dz*vel + rz*inL*3, sp = Math.hypot(mx, mz);
     if (sp > .06) { stu.heading = Math.atan2(mx, mz); moving = true; pace = Math.max(sp / 4.4, .35); }
+    if (labInfo && curKey === labInfo.item.key && !labDone && tu > labInfo.bs - 1.4) {
+      tu = labInfo.bs - 1.4; vel = Math.min(vel, 0);
+      p.x = track.ox + track.dx*tu + rx*tlat; p.z = track.oz + track.dz*tu + rz*tlat;
+      if (inF > 0 && T - lastPrompt > 4) { lastPrompt = T; clearKeys(); if (!labInfo.item.shown) reveal(labInfo.item.obj, labInfo.item); toast('Try the Student Teaching Lab first to keep going', 3200); openModal(labInfo.item); }
+    }
     if (tu >= track.max - .01 && inF > 0 && phase !== 'end') track.end();
   }
   if (route && !paused) {
@@ -659,6 +683,7 @@ function tick(){
   stu.torso.position.y = moving ? Math.abs(Math.cos(stu.phase))*.07 : Math.sin(T*2)*.015;
   stu.torso.rotation.z = moving ? Math.sin(stu.phase)*.04 : 0;
   labStars.forEach(st => st.rotation.y += dt*1.6);
+  if (labInfo && labInfo.pivot) { const tz = labDone ? 1.45 : 0; labInfo.pivot.rotation.z += (tz - labInfo.pivot.rotation.z) * Math.min(1, dt*2.5); }
   stu.star.rotation.y += dt*1.6; stu.star.position.y = .98 + Math.sin(T*2.5)*.04;
   { const f = stu.friend, rgt = new THREE.Vector3(Math.cos(stu.g.rotation.y), 0, -Math.sin(stu.g.rotation.y)), fw = new THREE.Vector3(Math.sin(stu.g.rotation.y), 0, Math.cos(stu.g.rotation.y));
     const want = p.clone().addScaledVector(rgt, -1.25).addScaledVector(fw, -.9), d = want.clone().sub(f.position); d.y = 0; const dist = d.length();
